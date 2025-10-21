@@ -41,5 +41,5 @@ export interface QueueConnectorConfig {
     accessKeyId?: string;
     secretAccessKey?: string;
   };
-  [key: string]: unknown;
+  [key: string]: any;
 }
