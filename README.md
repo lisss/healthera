@@ -1,98 +1,447 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Healthera Queue System
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A flexible and extensible queue system built with NestJS that supports multiple message queue providers through dynamic loading and configuration.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Features
 
-## Description
+- **Multi-Provider Support**: Dynamically load and configure different queue providers (AWS SQS, RabbitMQ, etc.)
+- **Environment-Based Configuration**: Configure providers entirely through environment variables
+- **Health Monitoring**: Built-in health checks for all queue providers
+- **Docker Support**: Complete Docker setup with LocalStack for AWS SQS emulation and RabbitMQ
+- **Comprehensive Testing**: Full test coverage with unit and integration tests
+- **REST API**: HTTP endpoints for queue operations (publish, subscribe, health checks)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Architecture
 
-## Project setup
+The system consists of several key components:
 
+- **QueueLoader**: Dynamically loads and manages queue providers
+- **QueueService**: High-level service for queue operations
+- **QueueController**: REST API endpoints for queue interactions
+- **QueueModule**: NestJS module that orchestrates all components
+
+## Quick Start
+
+### Prerequisites
+
+- Node.js 18+ and Yarn
+- Docker and Docker Compose
+
+### Option 1: Development Mode (Recommended)
+
+1. **Clone and install dependencies:**
+   ```bash
+   git clone <repository-url>
+   cd healthera
+   yarn install
+   ```
+
+2. **Start queue services:**
+   ```bash
+   make dev-up
+   # or
+   docker-compose -f docker-compose.dev.yml up -d
+   ```
+
+3. **Start the application:**
+   ```bash
+   make start
+   ```
+
+4. **Test queue operations:**
+   ```bash
+   # Run a complete demo of all queue operations
+   make demo
+   
+   # Or test individual operations:
+   make create-queue QUEUE_NAME=my-test-queue
+   make send-message QUEUE_NAME=my-test-queue MESSAGE="Hello World!"
+   make get-message QUEUE_NAME=my-test-queue
+   make list-queues
+   ```
+
+5. **Test the setup:**
+   ```bash
+   make health
+   ```
+
+### Option 2: Full Docker Setup
+
+1. **Build and start all services:**
+   ```bash
+   make build
+   make up
+   # or
+   docker-compose up -d
+   ```
+
+2. **Check health:**
+   ```bash
+   make health
+   ```
+
+## Available Commands
+
+Use the Makefile for convenient commands:
+
+### Application Management
 ```bash
-$ yarn install
+make start                    # Start application (auto-cleans port 3000)
+make stop-app                # Stop any running application processes
+make start-with-queues       # Start queue services then application
+make check-ports            # Check what's running on common ports
 ```
 
-## Compile and run the project
-
+### Queue Services
 ```bash
-# development
-$ yarn run start
-
-# watch mode
-$ yarn run start:dev
-
-# production mode
-$ yarn run start:prod
+make dev-up                 # Start queue services (LocalStack + RabbitMQ)
+make dev-down               # Stop queue services
+make dev-logs               # Show queue service logs
 ```
 
-## Run tests
-
+### Queue Operations (SQS)
 ```bash
-# unit tests
-$ yarn run test
-
-# e2e tests
-$ yarn run test:e2e
-
-# test coverage
-$ yarn run test:cov
+make create-queue QUEUE_NAME=my-queue                    # Create SQS queue
+make send-message QUEUE_NAME=my-queue MESSAGE="Hello"   # Send message
+make get-message QUEUE_NAME=my-queue                    # Receive message
+make list-queues                                         # List all queues (JSON)
+make setup-queues                                        # Set up default queues
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
+### Testing & Demo
 ```bash
-$ yarn install -g @nestjs/mau
-$ mau deploy
+make demo                  # Run complete queue operations demo
+make test-sqs             # Run complete SQS test
+make test                 # Run unit tests
+make test-watch           # Run tests in watch mode
+make test-cov             # Run tests with coverage
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### Health & Monitoring
+```bash
+make health               # Check health of all services
+make logs                 # Show application logs
+```
 
-## Resources
+### Production
+```bash
+make build                # Build Docker image
+make up                   # Start all services in production
+make down                 # Stop all services
+make clean                # Clean up Docker resources
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+### Help
+```bash
+make help                 # Show all available commands
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## Testing
 
-## Support
+### Quick Testing with Makefile Commands
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+**Run a complete demo:**
+```bash
+make demo
+```
 
-## Stay in touch
+**Test individual queue operations:**
+```bash
+make create-queue QUEUE_NAME=my-test-queue
+make send-message QUEUE_NAME=my-test-queue MESSAGE="Hello World!"
+make get-message QUEUE_NAME=my-test-queue
+make list-queues
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+**Check system health:**
+```bash
+make health
+```
+
+### Detailed Testing
+
+For comprehensive testing, use the commands in the "Available Commands" section above.
+
+### API Endpoints
+
+The application provides REST API endpoints for queue operations:
+
+- `GET /` - Basic hello endpoint
+- `GET /health` - Health status of all queue providers  
+- `GET /providers` - List of available queue providers
+- `POST /queue/publish` - Publish a message to a queue
+- `POST /queue/subscribe` - Subscribe to a queue
+- `GET /queue/messages/:providerName` - Get messages from a queue
+
+**Example API usage:**
+```bash
+# Check health
+curl http://localhost:3000/health
+
+# Publish a message
+curl -X POST http://localhost:3000/queue/publish \
+  -H "Content-Type: application/json" \
+  -d '{"providerName": "sqs-provider", "message": {"text": "Hello World"}}'
+```
+
+## Docker Setup
+
+### Service Details
+
+#### LocalStack (AWS SQS Emulation)
+- **Port**: 4566
+- **Services**: SQS
+- **Health Check**: http://localhost:4566/_localstack/health
+- **Credentials**: test/test
+
+#### RabbitMQ
+- **AMQP Port**: 5672
+- **Management UI**: http://localhost:15672
+- **Credentials**: guest/guest
+- **Health Check**: Built-in
+
+#### Application
+- **Port**: 3000
+- **Health Check**: http://localhost:3000/health
+
+### Docker Services
+
+#### Production Setup (`docker-compose.yml`)
+- **Application**: NestJS app with queue providers
+- **LocalStack**: AWS SQS emulation (port 4566)
+- **RabbitMQ**: Message broker (ports 5672, 15672)
+- **Queue Setup**: Automatic queue creation
+
+#### Development Setup (`docker-compose.dev.yml`)
+- **LocalStack**: AWS SQS emulation only
+- **RabbitMQ**: Message broker only
+- **Queue Setup**: Automatic queue creation
+
+## Configuration
+
+### Environment Variables
+
+Copy `env.example` to `.env` and configure your providers:
+
+```bash
+cp env.example .env
+```
+
+Key configuration options:
+
+- `PROVIDERS`: Comma-separated list of provider names
+- `{PROVIDER_NAME}_PROVIDER_MODULE`: The module type (sqs, rabbitmq, etc.)
+- `{PROVIDER_NAME}_CONNECTION_STRING`: Connection details
+- `{PROVIDER_NAME}_INPUT_QUEUE_NAME`: Input queue name
+- `{PROVIDER_NAME}_OUTPUT_QUEUE_NAME`: Output queue name
+
+### Docker Environment Configuration
+
+The system supports multiple queue providers configured via environment variables:
+
+```bash
+# Enable providers
+PROVIDERS=sqs-provider,rabbitmq-provider
+
+# SQS Provider (LocalStack)
+SQS_PROVIDER_PROVIDER_MODULE=sqs
+SQS_PROVIDER_CONNECTION_STRING=http://localstack:4566
+SQS_PROVIDER_REGION=us-east-1
+SQS_PROVIDER_ACCESS_KEY_ID=test
+SQS_PROVIDER_SECRET_ACCESS_KEY=test
+
+# RabbitMQ Provider
+RABBITMQ_PROVIDER_PROVIDER_MODULE=rabbitmq
+RABBITMQ_PROVIDER_CONNECTION_STRING=amqp://guest:guest@rabbitmq:5672
+```
+
+## Development
+
+### Development Workflow
+
+#### Daily Development
+```bash
+# Start services
+make dev-up
+
+# Start app
+make start
+
+# Run tests
+make test
+
+# Check health
+make health
+```
+
+#### Clean Restart
+```bash
+make clean
+make dev-up
+make start
+```
+
+### Running Tests
+
+```bash
+# Unit tests
+make test
+
+# Watch mode
+make test-watch
+
+# Coverage
+make test-cov
+
+# E2E tests
+yarn test:e2e
+```
+
+### Adding New Providers
+
+1. Create a new connector in `src/messaging/connectors/`
+2. Implement the `QueueConnector` interface
+3. Export a factory function that creates the connector
+4. Configure the provider via environment variables
+
+### Project Structure
+
+```
+src/
+├── messaging/
+│   ├── connectors/          # Queue provider implementations
+│   ├── providers/           # Provider-specific clients
+│   ├── queue-interface.ts   # Common interfaces
+│   ├── queue-loader.ts      # Dynamic provider loading
+│   ├── queue-service.ts     # High-level queue operations
+│   ├── queue.controller.ts  # REST API endpoints
+│   └── queue.module.ts      # NestJS module
+├── app.controller.ts        # Main application controller
+├── app.module.ts           # Root module
+└── main.ts                 # Application entry point
+```
+
+## Production Deployment
+
+### Build and Deploy
+```bash
+# Build image
+make build
+
+# Start all services
+make up
+
+# Check health
+make health
+```
+
+### Scaling
+```bash
+# Scale application instances
+docker-compose up -d --scale app=3
+```
+
+## Monitoring & Debugging
+
+### Health Checks
+
+- Application: `http://localhost:3000/health`
+- LocalStack: `http://localhost:4566/_localstack/health`
+- RabbitMQ Management: `http://localhost:15672` (guest/guest)
+
+### Logs
+
+```bash
+# Application logs
+make logs
+
+# All services
+docker-compose logs -f
+
+# Development services only
+make dev-logs
+
+# Specific service
+docker-compose logs -f localstack
+```
+
+### Metrics
+- Application: http://localhost:3000/health
+- RabbitMQ: http://localhost:15672
+- LocalStack: http://localhost:4566/_localstack/health
+
+### Queue Management
+
+**RabbitMQ Management UI:**
+- URL: http://localhost:15672
+- Username: guest
+- Password: guest
+
+**LocalStack SQS:**
+- Endpoint: http://localhost:4566
+- Region: us-east-1
+- Access Key: test
+- Secret Key: test
+
+## Troubleshooting
+
+### Services Not Starting
+1. Check Docker is running: `docker info`
+2. Check ports are available: `make check-ports`
+3. Check service logs: `make dev-logs`
+
+### Connection Issues
+1. Wait for services to be healthy: `make health`
+2. Check service dependencies in docker-compose.yml
+3. Verify environment variables in .env
+
+### Queue Issues
+1. Run queue setup: `make setup-queues`
+2. Check LocalStack logs: `docker-compose logs localstack`
+3. Check RabbitMQ management UI: http://localhost:15672
+
+### LocalStack fails with "Device or resource busy"
+If LocalStack exits with a device-busy error while clearing its temp directory, ensure your compose uses a persistent data path and skips infra downloads:
+
+```yaml
+localstack:
+  image: localstack/localstack:latest
+  environment:
+    - SERVICES=sqs
+    - PERSISTENCE=1
+    - SKIP_INFRA_DOWNLOADS=1
+  volumes:
+    - "localstack-data:/var/lib/localstack"
+```
+
+### Port Conflicts
+```bash
+make stop-app        # Stop any running processes
+make check-ports     # See what's using the ports
+make start          # Start application (auto-cleans port 3000)
+```
+
+### Reset Everything
+
+```bash
+make clean
+make dev-up
+make start
+```
+
+## Security Considerations
+
+### Development
+- Uses test credentials for LocalStack
+- RabbitMQ uses default guest/guest credentials
+- Services run in isolated Docker network
+
+### Production
+- Change default credentials
+- Use proper AWS credentials for SQS
+- Configure RabbitMQ with secure credentials
+- Enable TLS for production deployments
 
 ## License
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+MIT

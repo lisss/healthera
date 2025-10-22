@@ -15,8 +15,8 @@ export class AppController {
   }
 
   @Get('health')
-  async getHealth(): Promise<Record<string, boolean>> {
-    return this.queueService.healthCheck();
+  getHealth(): string {
+    return 'ok';
   }
 
   @Get('providers')

@@ -1,0 +1,107 @@
+services:
+  # Main application
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      # Queue providers configuration
+      - PROVIDERS=sqs-provider,rabbitmq-provider
+      
+      # SQS Provider (LocalStack) configuration
+      - SQS_PROVIDER_PROVIDER_MODULE=sqs
+      - SQS_PROVIDER_PROVIDER_MODULE_PATH=./connectors/sqs-connector
+      - SQS_PROVIDER_FACTORY_NAME=createConnector
+      - SQS_PROVIDER_INPUT_QUEUE_NAME=healthera-input
+      - SQS_PROVIDER_OUTPUT_QUEUE_NAME=healthera-output
+      - SQS_PROVIDER_CONNECTION_STRING=http://localstack:4566
+      - SQS_PROVIDER_REGION=us-east-1
+      - SQS_PROVIDER_ACCESS_KEY_ID=test
+      - SQS_PROVIDER_SECRET_ACCESS_KEY=test
+      
+      # RabbitMQ Provider configuration
+      - RABBITMQ_PROVIDER_PROVIDER_MODULE=rabbitmq
+      - RABBITMQ_PROVIDER_PROVIDER_MODULE_PATH=./connectors/rabbitmq-connector
+      - RABBITMQ_PROVIDER_FACTORY_NAME=createConnector
+      - RABBITMQ_PROVIDER_INPUT_QUEUE_NAME=healthera-input
+      - RABBITMQ_PROVIDER_OUTPUT_QUEUE_NAME=healthera-output
+      - RABBITMQ_PROVIDER_CONNECTION_STRING=amqp://guest:guest@rabbitmq:5672
+      
+      # AWS credentials for LocalStack
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=us-east-1
+    depends_on:
+      - localstack
+      - rabbitmq
+    networks:
+      - healthera-network
+
+  # LocalStack for AWS SQS emulation
+  localstack:
+    image: localstack/localstack:latest
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=sqs
+      - DEBUG=1
+      - DATA_DIR=/tmp/localstack/data
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - PERSISTENCE=1
+      - SKIP_INFRA_DOWNLOADS=1
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "localstack-data:/var/lib/localstack"
+    networks:
+      - healthera-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # RabbitMQ message broker
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    volumes:
+      - "rabbitmq-data:/var/lib/rabbitmq"
+    networks:
+      - healthera-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Queue setup service (runs once to create queues)
+  queue-setup:
+    image: curlimages/curl:latest
+    depends_on:
+      localstack:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - healthera-network
+    command: >
+      sh -c "
+        echo 'Setting up SQS queues...' &&
+        curl -X GET 'http://localstack:4566/?Action=CreateQueue&QueueName=healthera-input' -H 'Accept: application/json' || echo 'Input queue creation failed' &&
+        curl -X GET 'http://localstack:4566/?Action=CreateQueue&QueueName=healthera-output' -H 'Accept: application/json' || echo 'Output queue creation failed' &&
+        echo 'Queue setup completed!'
+      "
+
+volumes:
+  localstack-data:
+  rabbitmq-data:
+
+networks:
+  healthera-network:
+    driver: bridge

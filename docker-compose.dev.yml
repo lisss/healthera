@@ -1,0 +1,68 @@
+services:
+  # LocalStack for AWS SQS emulation
+  localstack:
+    image: localstack/localstack:latest
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=sqs
+      - DEBUG=1
+      - DATA_DIR=/tmp/localstack/data
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - PERSISTENCE=1
+      - SKIP_INFRA_DOWNLOADS=1
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "localstack-data:/var/lib/localstack"
+    networks:
+      - healthera-dev-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # RabbitMQ message broker
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    volumes:
+      - "rabbitmq-data:/var/lib/rabbitmq"
+    networks:
+      - healthera-dev-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Queue setup service (runs once to create queues)
+  queue-setup:
+    image: curlimages/curl:latest
+    depends_on:
+      localstack:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - healthera-dev-network
+    command: >
+      sh -c "
+        echo 'Setting up SQS queues...' &&
+        curl -X GET 'http://localstack:4566/?Action=CreateQueue&QueueName=healthera-input' -H 'Accept: application/json' || echo 'Input queue creation failed' &&
+        curl -X GET 'http://localstack:4566/?Action=CreateQueue&QueueName=healthera-output' -H 'Accept: application/json' || echo 'Output queue creation failed' &&
+        echo 'Queue setup completed!'
+      "
+
+volumes:
+  localstack-data:
+  rabbitmq-data:
+
+networks:
+  healthera-dev-network:
+    driver: bridge
