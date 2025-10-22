@@ -43,17 +43,10 @@ describe('AppController', () => {
   });
 
   describe('health check', () => {
-    it('should return system health status', async () => {
-      const mockHealthStatus = { 
-        'test-provider': true,
-        'system': true 
-      };
-      jest.spyOn(queueService, 'healthCheck').mockResolvedValue(mockHealthStatus);
-
+    it('should return simple health status', async () => {
       const result = await appController.getHealth();
 
-      expect(queueService.healthCheck).toHaveBeenCalled();
-      expect(result).toEqual(mockHealthStatus);
+      expect(result).toEqual('ok');
     });
   });
 

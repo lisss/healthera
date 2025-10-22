@@ -145,3 +145,24 @@ health: ## Check health of all services
 	curl -f http://localhost:4566/_localstack/health || echo "LocalStack not responding"
 	@echo "\nChecking RabbitMQ health..."
 	curl -f http://localhost:15672 || echo "RabbitMQ management not responding"
+
+# Integration tests
+test-integration: ## Run integration tests
+	@echo "Running integration tests..."
+	./test-integration.sh
+
+test-integration-e2e: ## Run integration E2E tests with Jest
+	@echo "Running integration E2E tests..."
+	yarn test src/integration/integration.spec.ts
+
+# Integration workflow commands
+integration-status: ## Check integration system status
+	@echo "Checking integration system status..."
+	curl -s http://localhost:3000/integration/status | python3 -m json.tool
+
+integration-request: ## Send a test request to integration endpoint
+	@echo "Sending test request to integration endpoint..."
+	curl -X POST http://localhost:3000/integration/request \
+		-H "Content-Type: application/json" \
+		-d '{"id":"test-$(date +%s)","data":{"message":"Test request","value":42},"timestamp":'$(date +%s000)'}' \
+		| python3 -m json.tool

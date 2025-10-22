@@ -429,6 +429,64 @@ make dev-up
 make start
 ```
 
+## Integration Testing
+
+The application includes comprehensive integration tests that demonstrate the complete client-server workflow with queue load balancing and failover capabilities.
+
+### Integration Test Features
+
+- **Client Request Simulation**: Emulates browser/client requests
+- **Server Response Simulation**: Simulates backend service processing
+- **Queue Load Balancing**: Automatically selects least busy queue
+- **Queue Failover**: Handles queue failures and switches to backup queues
+- **Message Correlation**: Ensures request-response matching
+- **Concurrent Request Handling**: Tests multiple simultaneous requests
+
+### Running Integration Tests
+
+```bash
+# Run integration test script
+make test-integration
+
+# Run Jest E2E integration tests
+make test-integration-e2e
+
+# Check integration system status
+make integration-status
+
+# Send a test request
+make integration-request
+```
+
+### Integration Test Endpoints
+
+- `POST /integration/request` - Process client requests with load balancing
+- `GET /integration/status` - Check system status and queue health
+
+### Test Scenarios
+
+1. **Single Request Processing**: Basic request-response cycle
+2. **Concurrent Requests**: Multiple simultaneous requests with load distribution
+3. **Queue Failover**: Primary queue failure with automatic backup
+4. **Load Balancing**: Requests distributed across least busy queues
+5. **Error Handling**: Invalid requests and timeout scenarios
+6. **System Monitoring**: Queue health and load status
+
+### Integration Test Architecture
+
+```
+Client Request → Integration Controller → Queue Service → Queue Provider
+                     ↓
+Server Response ← Integration Service ← Queue Service ← Queue Provider
+```
+
+The integration tests verify:
+- Request correlation (matching requests to responses)
+- Queue selection based on load
+- Failover mechanisms
+- Error handling and timeouts
+- System health monitoring
+
 ## Security Considerations
 
 ### Development
