@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { QueueConnector, QueueConnectorConfig, QueueConnectorFactory } from './queue-interface';
 import { dynamicImport } from './dynamic-import';
 
+const FALLBACK_PROVIDER_NAME = 'sqs';
+
 export interface QueueProvider {
   name: string;
   connector: QueueConnector;
@@ -68,7 +70,7 @@ export class QueueLoader {
     const prefix = providerName.toUpperCase();
     
     return {
-      provider: process.env[`${prefix}_PROVIDER_MODULE`] || 'sqs',
+      provider: process.env[`${prefix}_PROVIDER_MODULE`] || FALLBACK_PROVIDER_NAME,
       inputQueueName: process.env[`${prefix}_INPUT_QUEUE_NAME`] || `${providerName}-input`,
       outputQueueName: process.env[`${prefix}_OUTPUT_QUEUE_NAME`] || `${providerName}-output`,
       connectionString: process.env[`${prefix}_CONNECTION_STRING`],
