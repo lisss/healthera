@@ -1,8 +1,8 @@
 # What I did
 1. installed nestjs using their documentation page
-2. asked cursor to implement the first requirement step
-3. asked to adjust tests to support 2 predefined providers (sqs and rabbitmq)
-4. asked it to check the https://12factor.net/ for more dynamic implementation (read the documentation myself as well)
+2. implemented the first step
+3. adjusted tests to support 2 predefined providers (sqs and rabbitmq)
+4. checked the https://12factor.net/ for more dynamic implementation (read the documentation myself as well)
 5. created basic support of any messaging clients and added tests for that
 
 the initial idea looked like this:

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { QueueModule } from './queue.module';
+import { QueueModule } from '../src/messaging/queue.module';
 
 describe('QueueModule', () => {
   let module: TestingModule;

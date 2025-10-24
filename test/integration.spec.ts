@@ -1,9 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { IntegrationModule } from './integration.module';
-import { QueueModule } from '../messaging/queue.module';
-import { QueueLoader } from '../messaging/queue-loader';
-import { QueueService } from '../messaging/queue-service';
-import { QueueMessage } from '../messaging/queue-interface';
+import { IntegrationModule } from '../src/integration/integration.module';
+import { QueueModule } from '../src/messaging/queue.module';
+import { QueueLoader } from '../src/messaging/queue-loader';
+import { QueueService } from '../src/messaging/queue-service';
+import { QueueMessage } from '../src/messaging/queue-interface';
 
 describe('Integration Tests - Core Requirements', () => {
   let module: TestingModule;

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { QueueLoader } from './queue-loader';
+import { QueueLoader } from '../src/messaging/queue-loader';
 
 describe('QueueLoader', () => {
   let service: QueueLoader;

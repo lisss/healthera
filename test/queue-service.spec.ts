@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { QueueService } from './queue-service';
-import { QueueLoader } from './queue-loader';
+import { QueueService } from '../src/messaging/queue-service';
+import { QueueLoader } from '../src/messaging/queue-loader';
 import { NotFoundException } from '@nestjs/common';
 
 describe('QueueService', () => {

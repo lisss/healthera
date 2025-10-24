@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { QueueController, PublishMessageDto } from './queue.controller';
-import { QueueService } from './queue-service';
+import { QueueController, PublishMessageDto } from '../src/messaging/queue.controller';
+import { QueueService } from '../src/messaging/queue-service';
 
 describe('QueueController', () => {
   let controller: QueueController;

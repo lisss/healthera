@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { QueueService } from './messaging/queue-service';
-import { QueueLoader } from './messaging/queue-loader';
+import { AppController } from '../src/app.controller';
+import { AppService } from '../src/app.service';
+import { QueueService } from '../src/messaging/queue-service';
+import { QueueLoader } from '../src/messaging/queue-loader';
 
 describe('AppController', () => {
   let appController: AppController;
