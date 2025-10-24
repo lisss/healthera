@@ -5,8 +5,10 @@
 4. asked it to check the https://12factor.net/ for more dynamic implementation (read the documentation myself as well)
 5. created basic support of any messaging clients and added tests for that
 
-what the basic idea looked like this:
+the initial idea looked like this:
 ![](./images/healthera.png)
+
+i have changed it a bit afterwards
 
 6. added tests for the queue functionality
 7. extended tests to test pub-sub and checking providers
