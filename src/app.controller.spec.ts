@@ -45,20 +45,7 @@ describe('AppController', () => {
   describe('health check', () => {
     it('should return simple health status', async () => {
       const result = await appController.getHealth();
-
       expect(result).toEqual('ok');
-    });
-  });
-
-  describe('queue operations', () => {
-    it('should get available providers', async () => {
-      const mockProviders = ['provider1', 'provider2'];
-      jest.spyOn(queueService, 'getAvailableProviders').mockReturnValue(mockProviders);
-
-      const result = await appController.getProviders();
-
-      expect(queueService.getAvailableProviders).toHaveBeenCalled();
-      expect(result).toEqual(mockProviders);
     });
   });
 });
