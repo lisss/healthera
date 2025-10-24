@@ -1,6 +1,20 @@
-# Healthera Queue System
+# What I did
+1. installed nestjs using their documentation page
+2. asked cursor to implement the first requirement step
+3. asked to adjust tests to support 2 predefined providers (sqs and rabbitmq)
+4. asked it to check the https://12factor.net/ for more dynamic implementation (read the documentation myself as well)
+5. created basic support of any messaging clients and added tests for that
 
-A flexible and extensible queue system built with NestJS that supports multiple message queue providers through dynamic loading and configuration.
+what the basic idea looked like this:
+![](./images/healthera.png)
+
+6. added tests for the queue functionality
+7. extended tests to test pub-sub and checking providers
+8. added docker support
+9. added [quick-test.sh](http://quick-test.sh) to verify that all the services are running correctly
+10. created makefile for easy starting an application and manual checking basic functionality
+11. compiled a readme with all the information of how to run, test and troubleshoot the service
+12. created a script for testing queue switching
 
 ## Features
 
