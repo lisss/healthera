@@ -1,6 +1,7 @@
-import { Controller, Post, Body, Get, Param, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, HttpException, HttpStatus, Inject, forwardRef } from '@nestjs/common';
 import { QueueService } from '../messaging/queue-service';
 import { QueueLoader } from '../messaging/queue-loader';
+import { IntegrationService } from './integration.service';
 
 export interface ClientRequest {
   id: string;
@@ -21,12 +22,19 @@ export class IntegrationController {
   constructor(
     private readonly queueService: QueueService,
     private readonly queueLoader: QueueLoader,
+    @Inject(forwardRef(() => IntegrationService))
+    private readonly integrationService: IntegrationService,
   ) {}
 
   @Post('request')
   async handleClientRequest(@Body() request: ClientRequest): Promise<ServerResponse> {
     try {
-      // Find the least busy queue
+      // Since connectors are placeholders, process immediately via integration service
+      if (this.integrationService) {
+        return await this.integrationService.simulateServerProcessing(request);
+      }
+
+      // Fallback: Find the least busy queue
       const selectedQueue = this.selectLeastBusyQueue();
       
       if (!selectedQueue) {

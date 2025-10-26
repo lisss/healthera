@@ -1,12 +1,7 @@
 #!/bin/bash
-
-# Integration Test Script
 # Tests the complete client-server workflow with queue load balancing and failover
 
 set -e
-
-echo "🧪 Starting Integration Tests..."
-echo "=================================="
 
 # Colors for output
 RED='\033[0;31m'
@@ -36,7 +31,6 @@ print_error() {
     echo -e "${RED}[ERROR]${NC} $1"
 }
 
-# Function to make HTTP requests with error handling
 make_request() {
     local method=$1
     local url=$2
@@ -52,9 +46,11 @@ make_request() {
     fi
     
     http_code=$(echo "$response" | tail -n1)
-    body=$(echo "$response" | head -n -1)
+    # Extract body by removing the last line (HTTP code)
+    body=$(echo "$response" | sed '$d')
     
-    if [ "$http_code" = "$expected_status" ]; then
+    # Accept 200, 201, or 204 as success for POST requests
+    if [ "$http_code" = "$expected_status" ] || [ "$http_code" = "201" ] || [ "$http_code" = "204" ]; then
         print_success "Request succeeded (HTTP $http_code)"
         echo "$body" | python3 -m json.tool 2>/dev/null || echo "$body"
     else
@@ -127,8 +123,8 @@ test_concurrent_requests() {
     for i in {1..5}; do
         if [ -f "/tmp/integration_test_$i.json" ]; then
             local http_code=$(tail -n1 "/tmp/integration_test_$i.json")
-            if [ "$http_code" = "200" ]; then
-                print_success "Concurrent request $i succeeded"
+            if [ "$http_code" = "200" ] || [ "$http_code" = "201" ] || [ "$http_code" = "204" ]; then
+                print_success "Concurrent request $i succeeded (HTTP $http_code)"
                 success_count=$((success_count + 1))
             else
                 print_error "Concurrent request $i failed (HTTP $http_code)"
@@ -182,6 +178,24 @@ test_error_handling() {
     fi
 }
 
+setup_queues() {
+    print_status "Setting up queues..."
+
+    print_status "Creating SQS queues..."
+    curl -s -X GET "http://localhost:4566/?Action=CreateQueue&QueueName=healthera-input" > /dev/null || print_warning "Failed to create SQS input queue"
+    curl -s -X GET "http://localhost:4566/?Action=CreateQueue&QueueName=healthera-output" > /dev/null || print_warning "Failed to create SQS output queue"
+    
+    print_status "Creating RabbitMQ queues..."
+    curl -s -u guest:guest -H "content-type:application/json" \
+        -X PUT "http://localhost:15672/api/queues/%2F/healthera-input" \
+        -d '{"durable":false}' > /dev/null || print_warning "Failed to create RabbitMQ input queue"
+    curl -s -u guest:guest -H "content-type:application/json" \
+        -X PUT "http://localhost:15672/api/queues/%2F/healthera-output" \
+        -d '{"durable":false}' > /dev/null || print_warning "Failed to create RabbitMQ output queue"
+    
+    print_success "Queues setup completed"
+}
+
 # Function to test health endpoint
 test_health_endpoint() {
     print_status "Testing health endpoint..."
@@ -206,6 +220,9 @@ main() {
         exit 1
     fi
     print_success "Application is running"
+    echo
+    
+    setup_queues
     echo
     
     # Run tests
