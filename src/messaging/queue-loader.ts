@@ -36,7 +36,7 @@ export class QueueLoader {
 
   private async loadProvider(providerName: string): Promise<void> {
     const config = this.getProviderConfig(providerName);
-    const providerModule = config.providerModule;
+    const providerModule = config.provider;
     
     if (!providerModule) {
       throw new Error(`Provider module not specified for ${providerName}`);
@@ -48,13 +48,13 @@ export class QueueLoader {
     
     const module = await dynamicImport<any>(providerModulePath);
     const factoryName = process.env[`${providerName.toUpperCase()}_FACTORY_NAME`] || 'createConnector';
-    const factory = module[factoryName] as QueueConnectorFactory;
+    const factoryFunction = module[factoryName];
 
-    if (!factory || typeof factory.createConnector !== 'function') {
+    if (!factoryFunction || typeof factoryFunction !== 'function') {
       throw new Error(`Factory ${factoryName} not found or invalid in ${providerModulePath}`);
     }
 
-    const connector = await factory.createConnector(config);
+    const connector = await factoryFunction(config);
     await connector.connect();
 
     this.providers.set(providerName, {

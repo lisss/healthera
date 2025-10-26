@@ -1,18 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { QueueService } from '../messaging/queue-service';
 import { QueueLoader } from '../messaging/queue-loader';
-import { IntegrationController, ClientRequest, ServerResponse } from './integration.controller';
+import { ClientRequest, ServerResponse } from './integration.controller';
 
 @Injectable()
 export class IntegrationService {
   private readonly logger = new Logger(IntegrationService.name);
-  private readonly integrationController: IntegrationController;
 
   constructor(
     private readonly queueService: QueueService,
     private readonly queueLoader: QueueLoader,
   ) {
-    this.integrationController = new IntegrationController(queueService, queueLoader);
     this.startMessageProcessing();
   }
 
@@ -53,13 +51,14 @@ export class IntegrationService {
             timestamp: message.timestamp.getTime(),
           };
           
-          this.integrationController.handleServerResponse(response);
+          // TODO: Handle server response when async processing is implemented
           this.logger.log(`Processed response for request ${message.metadata?.correlationId || message.id}`);
         }
       }
     } catch (error) {
       this.logger.error(`Error processing messages from ${providerName}:`, error);
-      this.integrationController.handleQueueFailure(providerName);
+      // TODO: Handle queue failure
+      this.logger.error(`Queue failure for ${providerName}`);
     }
   }
 
@@ -104,7 +103,4 @@ export class IntegrationService {
     return response;
   }
 
-  getController(): IntegrationController {
-    return this.integrationController;
-  }
 }
