@@ -23,3 +23,6 @@
     > You have added an ability to use multpile queue providers and switch between them in file @<file_name>, but I also want you to add an ability to have separate input and output channels for both providers' queues, so that we put a message (which comes from a client) into one channel, wait for some other service processes it and puts to the output channel, from which we could send the response to the client
 - I created a Makefile myself, but asked AI for help with exact CURL queries and other commands
 - It also generated me some e2e tests, which didn't work :) but I asked it to create at least an initial UI in the main web app which could allow for manuall testing of the queue messaging (it's not working, but I kept it for now, it does a good job in generating UIs)
+
+
+I spent about a week on this task, considering I was super busy with other activities during this time. If it would be a whole-day dedicated work, it would take about 3 days, I guess
