@@ -78,13 +78,11 @@ export class IntegrationService {
       timestamp: Date.now(),
     };
 
-    // Find the least busy output queue
-    const providers = this.queueLoader.getAllProviders();
-    if (providers.length === 0) {
-      throw new Error('No output queues available');
+    // Find the least busy output queue using load balancing
+    const selectedQueue = this.queueService.selectLeastBusyQueue();
+    if (!selectedQueue) {
+      throw new Error('No healthy output queues available');
     }
-
-    const selectedQueue = providers[0].name; // Simplified selection
     const responseMessage = {
       id: `response-${Date.now()}`,
       body: {
@@ -101,6 +99,22 @@ export class IntegrationService {
     this.logger.log(`Published response to queue: ${selectedQueue}`);
 
     return response;
+  }
+
+  // Get detailed queue statistics for testing
+  getQueueStatistics(): Record<string, any> {
+    const providers = this.queueLoader.getAllProviders();
+    const stats: Record<string, any> = {};
+    
+    for (const provider of providers) {
+      stats[provider.name] = {
+        load: this.queueService.getQueueLoad(provider.name),
+        healthy: this.queueService.getQueueHealth(provider.name),
+        available: true
+      };
+    }
+    
+    return stats;
   }
 
 }

@@ -85,6 +85,14 @@ export class IntegrationController {
     };
   }
 
+  @Get('queue-stats')
+  getQueueStatistics(): any {
+    if (this.integrationService) {
+      return this.integrationService.getQueueStatistics();
+    }
+    return {};
+  }
+
   private selectLeastBusyQueue(): string | null {
     return this.queueService.selectLeastBusyQueue();
   }

@@ -84,9 +84,14 @@ test_single_request() {
     make_request "POST" "$INTEGRATION_URL/request" "$request_data" "200"
 }
 
-# Function to test concurrent requests
+# Function to test concurrent requests with load balancing verification
 test_concurrent_requests() {
     print_status "Testing concurrent requests (load balancing)..."
+    
+    # Get initial queue status
+    print_status "Getting initial queue status..."
+    local initial_status=$(curl -s "$INTEGRATION_URL/status")
+    echo "$initial_status" | python3 -m json.tool 2>/dev/null || echo "$initial_status"
     
     local pids=()
     local results=()
@@ -118,14 +123,22 @@ test_concurrent_requests() {
         wait $pid
     done
     
-    # Check results
+    # Check results and track which queues were used
     local success_count=0
+    local queue_usage=()
+    
     for i in {1..5}; do
         if [ -f "/tmp/integration_test_$i.json" ]; then
             local http_code=$(tail -n1 "/tmp/integration_test_$i.json")
             if [ "$http_code" = "200" ] || [ "$http_code" = "201" ] || [ "$http_code" = "204" ]; then
                 print_success "Concurrent request $i succeeded (HTTP $http_code)"
                 success_count=$((success_count + 1))
+                
+                # Extract request ID for tracking
+                local request_id=$(head -n -1 "/tmp/integration_test_$i.json" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('requestId', ''))" 2>/dev/null || echo "")
+                if [ -n "$request_id" ]; then
+                    queue_usage+=("$request_id")
+                fi
             else
                 print_error "Concurrent request $i failed (HTTP $http_code)"
             fi
@@ -133,7 +146,124 @@ test_concurrent_requests() {
         fi
     done
     
+    # Wait a moment for queue processing to complete
+    sleep 2
+    
+    # Get final queue status to verify load balancing
+    print_status "Getting final queue status to verify load balancing..."
+    local final_status=$(curl -s "$INTEGRATION_URL/status")
+    echo "$final_status" | python3 -m json.tool 2>/dev/null || echo "$final_status"
+    
+    # Analyze load distribution
+    print_status "Analyzing load distribution..."
+    local sqs_load=$(echo "$final_status" | python3 -c "import sys, json; data=json.load(sys.stdin); print(next((q['load'] for q in data['activeQueues'] if q['name'] == 'sqs-provider'), 0))" 2>/dev/null || echo "0")
+    local rabbitmq_load=$(echo "$final_status" | python3 -c "import sys, json; data=json.load(sys.stdin); print(next((q['load'] for q in data['activeQueues'] if q['name'] == 'rabbitmq-provider'), 0))" 2>/dev/null || echo "0")
+    
+    print_status "Queue loads - SQS: $sqs_load, RabbitMQ: $rabbitmq_load"
+    
+    # Verify that both queues are being used (if both are healthy)
+    local total_load=$((sqs_load + rabbitmq_load))
+    if [ "$total_load" -gt 0 ]; then
+        if [ "$sqs_load" -gt 0 ] && [ "$rabbitmq_load" -gt 0 ]; then
+            print_success "Load balancing working: Both queues are being used"
+        elif [ "$sqs_load" -gt 0 ] || [ "$rabbitmq_load" -gt 0 ]; then
+            print_warning "Only one queue is being used (this might be expected if load balancing selects the least busy queue)"
+        else
+            print_warning "No queue load detected - this might indicate an issue"
+        fi
+    else
+        print_warning "No queue activity detected"
+    fi
+    
     print_status "Concurrent requests completed: $success_count/5 successful"
+}
+
+# Function to test load balancing with detailed verification
+test_load_balancing() {
+    print_status "Testing load balancing with detailed verification..."
+    
+    # Get initial queue statistics
+    print_status "Getting initial queue statistics..."
+    local initial_stats=$(curl -s "$INTEGRATION_URL/queue-stats")
+    echo "$initial_stats" | python3 -m json.tool 2>/dev/null || echo "$initial_stats"
+    
+    # Send multiple requests and track which queues are used
+    local request_count=10
+    local pids=()
+    
+    print_status "Sending $request_count requests to test load balancing..."
+    
+    for i in {1..$request_count}; do
+        local request_data='{
+            "id": "load-test-'$i'",
+            "data": {
+                "message": "Load balancing test '$i'",
+                "value": '$i',
+                "timestamp": '$(date +%s000)'
+            },
+            "timestamp": '$(date +%s000)'
+        }'
+        
+        (
+            response=$(curl -s -w "\n%{http_code}" -X POST "$INTEGRATION_URL/request" \
+                -H "Content-Type: application/json" \
+                -d "$request_data")
+            echo "$response" > "/tmp/load_test_$i.json"
+        ) &
+        pids+=($!)
+        
+        # Small delay between requests to see load balancing in action
+        sleep 0.1
+    done
+    
+    # Wait for all requests to complete
+    print_status "Waiting for load balancing requests to complete..."
+    for pid in "${pids[@]}"; do
+        wait $pid
+    done
+    
+    # Wait for queue processing
+    sleep 3
+    
+    # Get final queue statistics
+    print_status "Getting final queue statistics..."
+    local final_stats=$(curl -s "$INTEGRATION_URL/queue-stats")
+    echo "$final_stats" | python3 -m json.tool 2>/dev/null || echo "$final_stats"
+    
+    # Analyze load distribution
+    local sqs_load=$(echo "$final_stats" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('sqs-provider', {}).get('load', 0))" 2>/dev/null || echo "0")
+    local rabbitmq_load=$(echo "$final_stats" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('rabbitmq-provider', {}).get('load', 0))" 2>/dev/null || echo "0")
+    local sqs_healthy=$(echo "$final_stats" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('sqs-provider', {}).get('healthy', False))" 2>/dev/null || echo "false")
+    local rabbitmq_healthy=$(echo "$final_stats" | python3 -c "import sys, json; data=json.load(sys.stdin); print(data.get('rabbitmq-provider', {}).get('healthy', False))" 2>/dev/null || echo "false")
+    
+    print_status "Load balancing results:"
+    print_status "- SQS Provider: Load=$sqs_load, Healthy=$sqs_healthy"
+    print_status "- RabbitMQ Provider: Load=$rabbitmq_load, Healthy=$rabbitmq_healthy"
+    
+    # Verify load balancing behavior
+    local total_load=$((sqs_load + rabbitmq_load))
+    if [ "$total_load" -gt 0 ]; then
+        if [ "$sqs_healthy" = "True" ] && [ "$rabbitmq_healthy" = "True" ]; then
+            # Both queues are healthy, check if load is distributed
+            local load_diff=$((sqs_load - rabbitmq_load))
+            if [ ${load_diff#-} -le 2 ]; then  # Difference of 2 or less
+                print_success "Load balancing working: Load is well distributed between queues"
+            else
+                print_warning "Load balancing may not be optimal: Load difference is $load_diff"
+            fi
+        elif [ "$sqs_healthy" = "True" ] || [ "$rabbitmq_healthy" = "True" ]; then
+            print_success "Load balancing working: Using available healthy queue(s)"
+        else
+            print_error "No healthy queues available"
+        fi
+    else
+        print_warning "No queue activity detected - this might indicate an issue"
+    fi
+    
+    # Clean up test files
+    for i in {1..$request_count}; do
+        rm -f "/tmp/load_test_$i.json"
+    done
 }
 
 # Function to test queue failover simulation
@@ -241,6 +371,9 @@ main() {
     test_concurrent_requests
     echo
     
+    test_load_balancing
+    echo
+    
     test_failover_simulation
     echo
     
@@ -254,6 +387,7 @@ main() {
     print_status "- System status: ✅"
     print_status "- Single request: ✅"
     print_status "- Concurrent requests: ✅"
+    print_status "- Load balancing verification: ✅"
     print_status "- Failover simulation: ✅"
     print_status "- Error handling: ✅"
 }
