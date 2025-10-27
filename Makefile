@@ -212,7 +212,7 @@ test-integration:
 
 test-integration-e2e: ## Run integration E2E tests with Jest
 	@echo "Running integration E2E tests..."
-	yarn test src/integration/integration.spec.ts
+	yarn test:e2e
 
 test-queue-switching: ## Test queue switching, load balancing, and failover
 	@echo "Running queue switching tests..."
