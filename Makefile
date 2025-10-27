@@ -26,7 +26,12 @@ down: ## Stop all services
 dev-up: ## Start only the queue services for development
 	docker-compose -f docker-compose.dev.yml up -d
 
-dev-down: ## Stop the development queue services
+dev-down: ## Stop the development queue services and application
+	@echo "Stopping application processes..."
+	@lsof -ti:3000 | xargs kill -9 2>/dev/null || echo "No application processes found on port 3000"
+	@pkill -f "yarn start:dev" 2>/dev/null || echo "No yarn start:dev processes found"
+	@pkill -f "nest start" 2>/dev/null || echo "No nest start processes found"
+	@echo "Stopping queue services..."
 	docker-compose -f docker-compose.dev.yml down
 
 dev-logs: ## Show logs from development services

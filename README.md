@@ -1,25 +1,8 @@
+# FlowSwitcher
+> A service to switch between the queues
 
-# TODO liss: move to a separate readme
-
-# What was done
-1. Installed nestjs using their documentation page
-2. Implemented the first step
-3. Adjusted tests to support 2 predefined providers (sqs and rabbitmq)
-4. Checked the https://12factor.net/ for more dynamic implementation (read the documentation myself as well)
-5. Created basic support of any messaging clients and added tests for that
-
-**The initial idea looked like this**:
-![](./images/arch.png)
-
-I have changed it a bit afterwards
-
-6. Added tests for the queue functionality
-7. Extended tests to test pub-sub and checking providers
-8. Added docker support
-9. Created makefile for easy starting an application and manual checking basic functionality
-10. Crafted a Makefile with all the coprehensive commands for easy manipulation and testing of the services
-11. Compiled a readme with all the information of how to run, test and troubleshoot the service
-
+## Implementation
+see [this descriprion](./WORK_PROCESS.md)
 
 
 ## Architecture
